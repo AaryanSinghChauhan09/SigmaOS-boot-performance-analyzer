@@ -1,6 +1,6 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: GPL-3.0-or-later
 // SigmaOS - Boot Performance Analysis (systemd-analyze equivalent)
-// Inspired by systemd-analyze
+// SigmaOS-native component
 // Provides boot performance analysis and optimization
 
 
