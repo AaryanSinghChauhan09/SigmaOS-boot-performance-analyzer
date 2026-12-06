@@ -3,7 +3,6 @@
 // SigmaOS-native component
 // Provides boot performance analysis and optimization
 
-
 extern crate alloc;
 use alloc::collections::BTreeMap;
 use alloc::string::{String, ToString};
@@ -105,7 +104,7 @@ impl BootAnalyzer {
 
         // Find slowest services
         let mut slowest_services = services.clone();
-        slowest_services.sort_by(|a, b| b.duration.cmp(&a.duration));
+        slowest_services.sort_by_key(|s| std::cmp::Reverse(s.duration));
         slowest_services.truncate(10); // Top 10 slowest
 
         BootAnalysis {
@@ -121,7 +120,7 @@ impl BootAnalyzer {
     /// Get critical path
     pub fn get_critical_path(&self) -> Vec<ServiceBootTime> {
         let mut services: Vec<_> = self.service_times.values().cloned().collect();
-        services.sort_by(|a, b| a.start_time.cmp(&b.start_time));
+        services.sort_by_key(|a| a.start_time);
         services
     }
 
@@ -160,7 +159,7 @@ pub fn get_boot_analyzer() -> Option<std::sync::MutexGuard<'static, BootAnalyzer
 
 /// Get boot time (equivalent to systemd-analyze time)
 pub fn analyze_boot_time() -> String {
-    if let Some(mut analyzer) = get_boot_analyzer() {
+    if let Some(analyzer) = get_boot_analyzer() {
         let analysis = analyzer.analyze();
         format!(
             "Startup finished in {}ms (kernel) + {}ms (initrd) + {}ms (userspace) = {}ms",
@@ -176,7 +175,7 @@ pub fn analyze_boot_time() -> String {
 
 /// Get blame (equivalent to systemd-analyze blame)
 pub fn analyze_blame() -> String {
-    if let Some(mut analyzer) = get_boot_analyzer() {
+    if let Some(analyzer) = get_boot_analyzer() {
         let analysis = analyzer.analyze();
         let mut output = String::new();
         output.push_str("Slowest services:\n");
@@ -191,7 +190,7 @@ pub fn analyze_blame() -> String {
 
 /// Get critical path (equivalent to systemd-analyze critical-chain)
 pub fn analyze_critical_chain() -> String {
-    if let Some(mut analyzer) = get_boot_analyzer() {
+    if let Some(analyzer) = get_boot_analyzer() {
         let critical_path = analyzer.get_critical_path();
         let mut output = String::new();
         output.push_str("Critical path:\n");
@@ -243,7 +242,7 @@ mod tests {
     #[test]
     fn test_analyze_boot_time() {
         init_boot_analyzer();
-        if let Some(mut analyzer) = get_boot_analyzer() {
+        if let Some(analyzer) = get_boot_analyzer() {
             analyzer.set_boot_time(5000);
         }
         let result = analyze_boot_time();
