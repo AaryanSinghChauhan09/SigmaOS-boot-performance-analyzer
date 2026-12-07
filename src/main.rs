@@ -1,20 +1,16 @@
-//! SigmaOS-boot-performance-analyzer — CLI over the persistent analyzer store.
+//! SigmaOS-boot-performance-analyzer CLI — systemd-analyze frontend.
 //!
-//! Commands:
-//!   analyzer add <id> <name> [kind] [detail]
-//!   analyzer list
-//!   event add <id> <subject> [detail] [timestamp]
-//!   event list
-//!   stats
+//!   bpa blame              Per-unit boot times (slowest first)
+//!   bpa summary            Firmware/kernel/userspace breakdown
+//!   bpa critical-chain     Boot critical path
+//!   bpa plot FILE          Generate SVG plot (delegates)
+//!   bpa analyze            Summary + top-10 blame
 //!
-//! Store location: `--store PATH`, `$SIGMAOS_BOOT_PERFORMANCE_ANALYZER_STORE`, else
-//! `$XDG_STATE_HOME/sigmaos/boot-performance-analyzer.db`.
+//! Env: SIGMAOS_SYSTEMD_ANALYZE.
 
-use std::path::PathBuf;
 use std::process::ExitCode;
-use std::time::{SystemTime, UNIX_EPOCH};
 
-use boot_performance_analyzer::{Analyzer, BootPerformanceAnalyzer, Event};
+use boot_performance_analyzer::systemd_analyze as sa;
 
 fn fail(msg: impl std::fmt::Display) -> ExitCode {
     eprintln!("sigmaos-boot-performance-analyzer: {msg}");
@@ -23,142 +19,108 @@ fn fail(msg: impl std::fmt::Display) -> ExitCode {
 
 fn usage() -> ! {
     eprintln!(
-        "usage: sigmaos-boot-performance-analyzer [--store PATH] <command>\n\
+        "usage: sigmaos-boot-performance-analyzer <command>\n\
          \n\
          commands:\n\
-         \x20 analyzer add <id> <name> [kind] [detail]\n\
-         \x20 analyzer list\n\
-         \x20 event add <id> <subject> [detail] [timestamp]\n\
-         \x20 event list\n\
-         \x20 stats"
+         \x20 blame\n\
+         \x20 summary\n\
+         \x20 critical-chain\n\
+         \x20 plot FILE\n\
+         \x20 analyze"
     );
     std::process::exit(2);
 }
 
-fn store_path(args: &[String]) -> Result<(PathBuf, Vec<String>), ExitCode> {
-    let mut path = std::env::var("SIGMAOS_BOOT_PERFORMANCE_ANALYZER_STORE")
-        .map(PathBuf::from)
-        .ok()
-        .or_else(|| {
-            std::env::var("XDG_STATE_HOME")
-                .ok()
-                .map(|d| PathBuf::from(d).join("sigmaos/boot-performance-analyzer.db"))
-        })
-        .or_else(|| {
-            std::env::var("HOME")
-                .ok()
-                .map(|h| PathBuf::from(h).join(".local/state/sigmaos/boot-performance-analyzer.db"))
-        })
-        .unwrap_or_else(|| PathBuf::from("boot-performance-analyzer.db"));
-    let mut rest = Vec::new();
-    let mut it = args.iter();
-    while let Some(a) = it.next() {
-        if a == "--store" {
-            match it.next() {
-                Some(p) => path = PathBuf::from(p),
-                None => return Err(fail("--store requires a path")),
-            }
-        } else {
-            rest.push(a.clone());
-        }
+fn fmt_dur(d: std::time::Duration) -> String {
+    let ms = d.as_millis();
+    if ms >= 1000 {
+        format!("{:.3}s", ms as f64 / 1000.0)
+    } else {
+        format!("{ms}ms")
     }
-    Ok((path, rest))
-}
-
-fn now() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map(|d| d.as_secs())
-        .unwrap_or(0)
 }
 
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
-    if args.iter().any(|a| a == "--help" || a == "-h") {
+    if args.is_empty() || args[0] == "-h" || args[0] == "--help" {
         usage();
     }
-    let (path, rest) = match store_path(&args) {
-        Ok(v) => v,
-        Err(code) => return code,
-    };
-    let mut store = match BootPerformanceAnalyzer::load_from(&path) {
-        Ok(s) => s,
-        Err(e) => return fail(format!("cannot load {}: {e}", path.display())),
-    };
-    let (cmd, rest) = match rest.split_first() {
-        Some((c, sub)) => (c.as_str(), sub),
-        None => usage(),
-    };
-
-    let mut dirty = false;
-    match cmd {
-        "analyzer" => match rest.first().map(String::as_str) {
-            Some("add") => {
-                let (id, name) = match (rest.get(1), rest.get(2)) {
-                    (Some(i), Some(n)) => (i.clone(), n.clone()),
-                    _ => usage(),
-                };
-                let kind = rest.get(3).cloned().unwrap_or_else(|| "default".into());
-                let detail = rest.get(4).cloned().unwrap_or_default();
-                match store.add_analyzer(Analyzer {
-                    id,
-                    name,
-                    kind,
-                    detail,
-                }) {
-                    Ok(()) => dirty = true,
-                    Err(e) => return fail(e),
+    match args[0].as_str() {
+        "blame" => match sa::blame() {
+            Ok(entries) => {
+                for e in entries {
+                    println!("{}\t{}", fmt_dur(e.duration), e.unit);
                 }
+                ExitCode::SUCCESS
             }
-            Some("list") => {
-                for it in store.analyzers() {
-                    println!("{}\t{}\t{}\t{}", it.id, it.name, it.kind, it.detail);
-                }
-            }
-            _ => usage(),
+            Err(e) => fail(e),
         },
-        "event" => match rest.first().map(String::as_str) {
-            Some("add") => {
-                let (id, subject) = match (rest.get(1), rest.get(2)) {
-                    (Some(i), Some(s)) => (i.clone(), s.clone()),
-                    _ => usage(),
-                };
-                let detail = rest.get(3).cloned().unwrap_or_default();
-                let timestamp = match rest.get(4) {
-                    Some(t) => match t.parse::<u64>() {
-                        Ok(v) => v,
-                        Err(_) => return fail(format!("invalid timestamp: {t}")),
-                    },
-                    None => now(),
-                };
-                match store.add_event(Event {
-                    id,
-                    subject,
-                    detail,
-                    timestamp,
-                }) {
-                    Ok(()) => dirty = true,
-                    Err(e) => return fail(e),
+        "summary" => match sa::summary() {
+            Ok(s) => {
+                println!("total: {}", fmt_dur(s.total));
+                if let Some(d) = s.firmware {
+                    println!("firmware:  {}", fmt_dur(d));
                 }
-            }
-            Some("list") => {
-                for e in store.events() {
-                    println!("{}\t{}\t{}\t{}", e.id, e.subject, e.timestamp, e.detail);
+                if let Some(d) = s.loader {
+                    println!("loader:    {}", fmt_dur(d));
                 }
+                if let Some(d) = s.kernel {
+                    println!("kernel:    {}", fmt_dur(d));
+                }
+                if let Some(d) = s.initrd {
+                    println!("initrd:    {}", fmt_dur(d));
+                }
+                if let Some(d) = s.userspace {
+                    println!("userspace: {}", fmt_dur(d));
+                }
+                ExitCode::SUCCESS
             }
-            _ => usage(),
+            Err(e) => fail(e),
         },
-        "stats" => {
-            println!("analyzers: {}", store.analyzer_count());
-            println!("events: {}", store.event_count());
+        "critical-chain" => match sa::critical_chain() {
+            Ok(chain) => {
+                for e in chain {
+                    let at = e.active_at.map(fmt_dur).unwrap_or_else(|| "-".into());
+                    let took = e.took.map(fmt_dur).unwrap_or_else(|| "-".into());
+                    println!("{}\t@{}\t+{}", e.unit, at, took);
+                }
+                ExitCode::SUCCESS
+            }
+            Err(e) => fail(e),
+        },
+        "plot" => {
+            let Some(file) = args.get(1) else { usage() };
+            let st = std::process::Command::new(
+                std::env::var("SIGMAOS_SYSTEMD_ANALYZE")
+                    .unwrap_or_else(|_| "systemd-analyze".into()),
+            )
+            .args(["plot", file])
+            .status();
+            match st {
+                Ok(s) if s.success() => ExitCode::SUCCESS,
+                Ok(s) => ExitCode::from(s.code().unwrap_or(1) as u8),
+                Err(e) => fail(format_args!("cannot run systemd-analyze: {e}")),
+            }
+        }
+        "analyze" => {
+            if !sa::available() {
+                return fail("systemd-analyze not found");
+            }
+            match sa::summary() {
+                Ok(s) => println!("total boot: {}", fmt_dur(s.total)),
+                Err(e) => return fail(e),
+            }
+            match sa::blame() {
+                Ok(entries) => {
+                    println!("\nslowest units:");
+                    for e in entries.iter().take(10) {
+                        println!("  {} {}", fmt_dur(e.duration), e.unit);
+                    }
+                    ExitCode::SUCCESS
+                }
+                Err(e) => fail(e),
+            }
         }
         _ => usage(),
     }
-
-    if dirty {
-        if let Err(e) = store.save_to(&path) {
-            return fail(format!("cannot save {}: {e}", path.display()));
-        }
-    }
-    ExitCode::SUCCESS
 }
