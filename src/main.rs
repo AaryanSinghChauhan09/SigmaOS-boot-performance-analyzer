@@ -1,3 +1,4 @@
+#![forbid(unsafe_code)]
 //! SigmaOS-boot-performance-analyzer CLI — systemd-analyze frontend.
 //!
 //!   bpa blame              Per-unit boot times (slowest first)
