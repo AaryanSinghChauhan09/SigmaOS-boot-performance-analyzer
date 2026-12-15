@@ -18,18 +18,23 @@ fn fail(msg: impl std::fmt::Display) -> ExitCode {
     ExitCode::FAILURE
 }
 
-fn usage() -> ! {
-    eprintln!(
-        "usage: sigmaos-boot-performance-analyzer <command>\n\
+const USAGE: &str = "usage: sigmaos-boot-performance-analyzer <command>\n\
          \n\
          commands:\n\
          \x20 blame\n\
          \x20 summary\n\
          \x20 critical-chain\n\
          \x20 plot FILE\n\
-         \x20 analyze"
-    );
+         \x20 analyze";
+
+fn usage() -> ! {
+    eprintln!("{USAGE}");
     std::process::exit(2);
+}
+
+fn help() -> ! {
+    println!("{USAGE}");
+    std::process::exit(0);
 }
 
 fn fmt_dur(d: std::time::Duration) -> String {
@@ -44,7 +49,7 @@ fn fmt_dur(d: std::time::Duration) -> String {
 fn main() -> ExitCode {
     let args: Vec<String> = std::env::args().skip(1).collect();
     if args.is_empty() || args[0] == "-h" || args[0] == "--help" {
-        usage();
+        help();
     }
     match args[0].as_str() {
         "blame" => match sa::blame() {
