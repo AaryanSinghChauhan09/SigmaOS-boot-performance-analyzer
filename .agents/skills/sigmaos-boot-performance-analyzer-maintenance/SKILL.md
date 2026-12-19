@@ -1,6 +1,6 @@
 ---
 name: sigmaos-boot-performance-analyzer-maintenance
-description: Maintain SigmaOS-boot-performance-analyzer (system): boot performance analyzer
+description: "Maintain SigmaOS-boot-performance-analyzer (system): boot performance analyzer"
 ---
 
 # SigmaOS-boot-performance-analyzer Maintenance & Parity Skill
