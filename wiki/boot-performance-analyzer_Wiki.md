@@ -1,50 +1,32 @@
-# SigmaOS-SigmaOS-boot-performance-analyzer Component Wiki
+# SigmaOS-boot-performance-analyzer Component Wiki
 
-## Overview
-SigmaOS-SigmaOS-boot-performance-analyzer provides boot performance analyzer for the SigmaOS operating system. It demonstrates the subsystem and integration within the SigmaOS ecosystem, following the principles of clear abstraction and deterministic initialization.
+boot performance analyzer
 
-## Principles
-- Single Responsibility
-- SigmaOS-boot-performance-analyzer Abstraction
-- Fail-Fast on SigmaOS-boot-performance-analyzer Initialization Errors
-- Deterministic SigmaOS-boot-performance-analyzer Setup
-- Clear Abstraction Over SigmaOS-boot-performance-analyzer APIs
-- Composition over Inheritance for SigmaOS-boot-performance-analyzer extensions
+## Component contract
 
-## Architecture
-SigmaOS-SigmaOS-boot-performance-analyzer follows a SigmaOS-boot-performance-analyzer pattern:
-- **SigmaOS-boot-performance-analyzer Core**: Provides SigmaOS-boot-performance-analyzer support, SigmaOS-boot-performance-analyzer management, and SigmaOS-boot-performance-analyzer tracking
-- **Management**: Supports SigmaOS-boot-performance-analyzer management, SigmaOS-boot-performance-analyzer configuration, and SigmaOS-boot-performance-analyzer lifecycle
-- **Tracking**: Supports SigmaOS-boot-performance-analyzer status, SigmaOS-boot-performance-analyzer tracking, and SigmaOS-boot-performance-analyzer lifecycle
-- **Error Handling**: Fail-fast on invalid SigmaOS-boot-performance-analyzer configurations or unsupported SigmaOS-boot-performance-analyzer types
+- **Provides:** component
+- **Maturity:** Implemented
+- **Language:** rust
 
-## API
-The component provides the following public APIs:
--  - Manage a SigmaOS-boot-performance-analyzer by given configuration
--  - Register a SigmaOS-boot-performance-analyzer by given name
--  - Get SigmaOS-boot-performance-analyzer status and SigmaOS-boot-performance-analyzer availability
--  - Track SigmaOS-boot-performance-analyzer management and SigmaOS-boot-performance-analyzer tracking
-- Error types for SigmaOS-boot-performance-analyzer failure scenarios or unsupported SigmaOS-boot-performance-analyzer types
+## Engineering principles
 
-## Test Structure (Arrange-Act-ASSERT)
-All tests follow the AAA pattern:
-1. **Arrange**: Set up test environment with specific SigmaOS-boot-performance-analyzer configuration
-2. **Act**: Execute the code under test (SigmaOS-boot-performance-analyzer init, SigmaOS-boot-performance-analyzer management)
-3. **Assert**: Verify the expected SigmaOS-boot-performance-analyzer results
+SigmaOS components follow fleet-wide rules: single responsibility,
+fail-fast errors, secure defaults, SOLID/GRASP, DRY/KISS/YAGNI,
+AAA + FIRST testing, SigmaOS identity only, GPL-3.0-or-later, and
+`#![forbid(unsafe_code)]` outside kernel/driver modules.
 
-Example:
+## Development & verification
 
+- Run the build/test/lint gates documented in `AGENTS.md` and `README.md`
+  before committing (e.g. `cargo build`, `cargo test`,
+  `cargo clippy -- -D warnings`, `cargo fmt --check` for Rust crates).
+- Agents must read `.agents/skills/sigmaos-boot-performance-analyzer-maintenance/SKILL.md` before changing code, tests, manifests, or docs.
 
-## Development
-- Follows Rust best practices with 
-- SigmaOS-boot-performance-analyzer initialization is best-effort; gracefully degrades on unsupported configurations
-- Comprehensive error types for all SigmaOS-boot-performance-analyzer failure scenarios
-- Unit tests provided for SigmaOS-boot-performance-analyzer management and configuration
-- Integration tests for full SigmaOS-boot-performance-analyzer system with actual SigmaOS-boot-performance-analyzer integration
+## See Also
 
-## TODO
-- Add support for additional SigmaOS-boot-performance-analyzer types
-- Expand SigmaOS-boot-performance-analyzer capabilities (SigmaOS-boot-performance-analyzer features, SigmaOS-boot-performance-analyzer configurations, SigmaOS-boot-performance-analyzer tracking)
-- Add lifecycle features (SigmaOS-boot-performance-analyzer tracking, SigmaOS-boot-performance-analyzer lifecycle, SigmaOS-boot-performance-analyzer propagation)
-- Create integration tests with actual SigmaOS-boot-performance-analyzer systems and SigmaOS-boot-performance-analyzer integration
-- Implement SigmaOS-boot-performance-analyzer persistence and SigmaOS-boot-performance-analyzer state management
+- [Home](Home.md)
+- [SigmaOS connector](https://github.com/AaryanSinghChauhan09/SigmaOS) — fleet registry and hub
+
+---
+
+*This page summarizes registry metadata; implementation status is established from the component repository's source, CI, and release evidence.*
