@@ -4,7 +4,7 @@ boot performance analyzer
 
 ## Component contract
 
-- **Provides:** component
+- **Provides:** `sigmaos-boot-performance-analyzer`
 - **Maturity:** Implemented
 - **Language:** rust
 
